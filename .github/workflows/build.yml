@@ -6,7 +6,6 @@ on:
       - main
     tags:
       - 'v*'
-
   workflow_dispatch:
 
 permissions:
@@ -18,95 +17,51 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-
-      # 1. Checkout Repository
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Setup Java 17
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
+          cache: false
+          pub-cache: false
 
-      # 4. Check Flutter
-      - name: Flutter Doctor
-        run: flutter doctor -v
-
-      # 5. Regenerate Android V2 Project
-      - name: Fix Android V1 Embedding
+      - name: Clear Flutter Cache
         run: |
-          echo "Checking Android project..."
+          rm -rf /opt/hostedtoolcache/flutter/*/x64/flutter/bin/cache/
+          rm -rf ~/.pub-cache/
 
-          if [ -d android ]; then
-            echo "Removing old Android platform files..."
-            rm -rf android
-          fi
-
-          flutter create \
-            --platforms=android \
-            --org com.bdboom \
-            --project-name app \
-            .
-
-          echo "Android V2 project generated."
-
-          test -f android/app/build.gradle
-          test -f android/gradlew
-          test -f android/app/src/main/AndroidManifest.xml
-
-      # 6. Set Application Name
-      - name: Configure App
-        run: |
-          sed -i 's/android:label="app"/android:label="BDBoom"/' \
-          android/app/src/main/AndroidManifest.xml
-
-      # 7. Install Dependencies
       - name: Install Dependencies
         run: flutter pub get
 
-      # 8. Analyze
       - name: Flutter Analyze
         run: flutter analyze
         continue-on-error: true
 
-      # 9. Test
       - name: Flutter Test
         run: flutter test
         continue-on-error: true
 
-      # 10. Clean
-      - name: Flutter Clean
-        run: flutter clean
-
-      # 11. Build Release APK
       - name: Build Release APK
-        run: |
-          flutter pub get
-          flutter build apk --release
+        run: flutter build apk --release
 
-      # 12. Verify APK
       - name: Verify APK
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
-
           if [ ! -f "$APK" ]; then
             echo "ERROR: APK not generated!"
             exit 1
           fi
-
           echo "APK successfully generated!"
           ls -lh "$APK"
 
-      # 13. Upload APK
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -115,7 +70,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # 14. Create GitHub Release
       - name: Create Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
