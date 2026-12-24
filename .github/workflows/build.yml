@@ -1,82 +1,63 @@
-name: Build BDBoom APK
-
-on:
-  push:
-    branches:
-      - main
-    tags:
-      - 'v*'
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  build:
-    name: Build Android APK
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: false
-          pub-cache: false
-
-      - name: Clear Flutter Cache
+      - name: Force Android V2 Embedding
+        shell: bash
         run: |
-          rm -rf /opt/hostedtoolcache/flutter/*/x64/flutter/bin/cache/
-          rm -rf ~/.pub-cache/
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
 
-      - name: Install Dependencies
-        run: flutter pub get
-
-      - name: Flutter Analyze
-        run: flutter analyze
-        continue-on-error: true
-
-      - name: Flutter Test
-        run: flutter test
-        continue-on-error: true
-
-      - name: Build Release APK
-        run: flutter build apk --release
-
-      - name: Verify APK
-        run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
-          if [ ! -f "$APK" ]; then
-            echo "ERROR: APK not generated!"
+          if [ ! -f "$MANIFEST" ]; then
+            echo "AndroidManifest.xml missing!"
             exit 1
           fi
-          echo "APK successfully generated!"
-          ls -lh "$APK"
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BDBoom-Android-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
 
-      - name: Create Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build/app/outputs/flutter-apk/app-release.apk
-          generate_release_notes: true
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          path = "android/app/src/main/AndroidManifest.xml"
+
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+
+          ns = "{http://schemas.android.com/apk/res/android}"
+
+          tree = ET.parse(path)
+          root = tree.getroot()
+
+          app = root.find("application")
+
+          if app is None:
+              raise SystemExit("Application tag missing!")
+
+          old_name = app.get(ns + "name")
+
+          if old_name == "io.flutter.app.FlutterApplication":
+              app.set(ns + "name", "${applicationName}")
+
+          for item in list(app.findall("meta-data")):
+              if item.get(ns + "name") == "flutterEmbedding":
+                  app.remove(item)
+
+          metadata = ET.SubElement(app, "meta-data")
+          metadata.set(ns + "name", "flutterEmbedding")
+          metadata.set(ns + "value", "2")
+
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+
+          print("Android V2 Embedding configured successfully.")
+          PY
+
+          echo "===== FINAL MANIFEST ====="
+          cat "$MANIFEST"
+
+      - name: Verify Android V2
+        run: |
+          grep -q 'android:name="flutterEmbedding"' \
+            android/app/src/main/AndroidManifest.xml
+
+          grep -q 'android:value="2"' \
+            android/app/src/main/AndroidManifest.xml
+
+          if grep -q 'io.flutter.app.FlutterApplication' \
+            android/app/src/main/AndroidManifest.xml; then
+            echo "Old V1 embedding detected!"
+            exit 1
+          fi
+
+          echo "Android V2 verification passed!"
