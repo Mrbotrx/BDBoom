@@ -2,8 +2,11 @@ name: Build BDBoom APK
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches:
+      - main
+    tags:
+      - 'v*'
+
   workflow_dispatch:
 
 permissions:
@@ -11,45 +14,109 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
+
+      # 1. Checkout Repository
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Setup Java 17
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
+      # 3. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: stable
           cache: true
 
-      - name: Install dependencies
+      # 4. Check Flutter
+      - name: Flutter Doctor
+        run: flutter doctor -v
+
+      # 5. Regenerate Android V2 Project
+      - name: Fix Android V1 Embedding
+        run: |
+          echo "Checking Android project..."
+
+          if [ -d android ]; then
+            echo "Removing old Android platform files..."
+            rm -rf android
+          fi
+
+          flutter create \
+            --platforms=android \
+            --org com.bdboom \
+            --project-name app \
+            .
+
+          echo "Android V2 project generated."
+
+          test -f android/app/build.gradle
+          test -f android/gradlew
+          test -f android/app/src/main/AndroidManifest.xml
+
+      # 6. Set Application Name
+      - name: Configure App
+        run: |
+          sed -i 's/android:label="app"/android:label="BDBoom"/' \
+          android/app/src/main/AndroidManifest.xml
+
+      # 7. Install Dependencies
+      - name: Install Dependencies
         run: flutter pub get
 
-      - name: Analyze
+      # 8. Analyze
+      - name: Flutter Analyze
         run: flutter analyze
         continue-on-error: true
 
-      - name: Test
+      # 9. Test
+      - name: Flutter Test
         run: flutter test
         continue-on-error: true
 
-      - name: Build Release APK
-        run: flutter build apk --release
+      # 10. Clean
+      - name: Flutter Clean
+        run: flutter clean
 
-      - name: Upload Artifact
+      # 11. Build Release APK
+      - name: Build Release APK
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      # 12. Verify APK
+      - name: Verify APK
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK not generated!"
+            exit 1
+          fi
+
+          echo "APK successfully generated!"
+          ls -lh "$APK"
+
+      # 13. Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BDBoom-Android
+          name: BDBoom-Android-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Create Release (on tag)
+      # 14. Create GitHub Release
+      - name: Create Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
