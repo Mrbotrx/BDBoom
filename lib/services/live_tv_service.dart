@@ -5,10 +5,9 @@ import 'playlist_service.dart';
 
 class LiveTvService {
   LiveTvService({
-    required PlaylistService playlistService,
-    required MediaSourceService sourceService,
-  })  : _playlistService = playlistService,
-        _sourceService = sourceService;
+    required this._playlistService,
+    required this._sourceService,
+  });
 
   final PlaylistService _playlistService;
   final MediaSourceService _sourceService;
