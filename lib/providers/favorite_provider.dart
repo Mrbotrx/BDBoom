@@ -4,8 +4,7 @@ import '../models/media_item.dart';
 import '../services/storage_service.dart';
 
 class FavoriteProvider extends ChangeNotifier {
-  FavoriteProvider({required StorageService storageService})
-      : _storageService = storageService;
+  FavoriteProvider({required this._storageService});
 
   final StorageService _storageService;
   List<MediaItem> _favorites = [];
