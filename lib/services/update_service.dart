@@ -21,12 +21,10 @@ class UpdateException implements Exception {
 
 class UpdateService {
   UpdateService({
-    required NetworkService networkService,
-    required StorageService storageService,
+    required this._networkService,
+    required this._storageService,
     Dio? dio,
-  })  : _networkService = networkService,
-        _storageService = storageService,
-        _dio = dio ?? Dio();
+  }) : _dio = dio ?? Dio();
 
   static const String _latestReleaseApiUrl =
       'https://api.github.com/repos/Mrbotrx/BDBoom-New/releases/latest';
