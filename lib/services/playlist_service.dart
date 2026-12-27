@@ -6,13 +6,13 @@ import '../models/media_item.dart';
 import 'network_service.dart';
 
 class PlaylistService {
-  PlaylistService({required NetworkService networkService})
-      : _networkService = networkService;
+  PlaylistService({required this._networkService});
 
   final NetworkService _networkService;
 
   static final RegExp _attrRegex = RegExp(
-    r'([a-zA-Z0-9_-]+)\s*=\s*(?:"([^"]*)"|' + r"'([^']*)'|([^\s,]+))",
+    r'([a-zA-Z0-9_-]+)\s*=\s*(?:"([^"]*)"|'
+    r"'([^']*)'|([^\s,]+))",
   );
 
   Future<String> fetchRawPlaylist(Uri sourceUri) async {
