@@ -5,8 +5,7 @@ import '../models/media_item.dart';
 import '../services/download_service.dart';
 
 class DownloadProvider extends ChangeNotifier {
-  DownloadProvider({required DownloadService downloadService})
-      : _downloadService = downloadService;
+  DownloadProvider({required this._downloadService});
 
   final DownloadService _downloadService;
 
