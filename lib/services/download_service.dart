@@ -10,10 +10,9 @@ import 'storage_service.dart';
 
 class DownloadService {
   DownloadService({
-    required StorageService storageService,
+    required this._storageService,
     Dio? dio,
-  })  : _storageService = storageService,
-        _dio = dio ??
+  }) : _dio = dio ??
             Dio(
               BaseOptions(
                 connectTimeout: const Duration(seconds: 20),
