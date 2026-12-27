@@ -59,8 +59,10 @@ jobs:
 
       - name: Prepare user branding icons and Android mipmaps
         run: |
-          python3 -m pip install --quiet pillow
-          python3 tool/prepare_icons.py
+          python3 -m venv /tmp/iconenv
+          /tmp/iconenv/bin/pip install --quiet pillow
+          /tmp/iconenv/bin/python tool/prepare_icons.py
+          rm -rf /tmp/iconenv
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -79,20 +81,20 @@ jobs:
         run: flutter test
 
       - name: Configure Android release signing
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/bdboom-release.jks
-          cat << EOF > android/key.properties
-          storePassword=$STORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=bdboom-release.jks
-          EOF
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/bdboom-release.jks
+            printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=bdboom-release.jks\n" \
+              "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+            echo "Release signing configured."
+          else
+            echo "Release signing secrets not set; using debug signing fallback."
+          fi
 
       - name: Build release APK
         run: flutter build apk --release
