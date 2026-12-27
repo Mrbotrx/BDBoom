@@ -8,14 +8,11 @@ import '../services/storage_service.dart';
 
 class PlaylistProvider extends ChangeNotifier {
   PlaylistProvider({
-    required LiveTvService liveTvService,
-    required MovieService movieService,
-    required NatokService natokService,
-    required StorageService storageService,
-  })  : _liveTvService = liveTvService,
-        _movieService = movieService,
-        _natokService = natokService,
-        _storageService = storageService;
+    required this._liveTvService,
+    required this._movieService,
+    required this._natokService,
+    required this._storageService,
+  });
 
   final LiveTvService _liveTvService;
   final MovieService _movieService;
