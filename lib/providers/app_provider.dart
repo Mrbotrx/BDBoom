@@ -6,10 +6,9 @@ import '../services/update_service.dart';
 
 class AppProvider extends ChangeNotifier {
   AppProvider({
-    required StorageService storageService,
-    required UpdateService updateService,
-  })  : _storageService = storageService,
-        _updateService = updateService;
+    required this._storageService,
+    required this._updateService,
+  });
 
   final StorageService _storageService;
   final UpdateService _updateService;
